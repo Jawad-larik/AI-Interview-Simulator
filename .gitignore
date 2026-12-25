@@ -46,3 +46,13 @@ vercel.cmd
 
 
 .vercel
+
+# Allow credential-free environment templates only
+!.env.example
+!app/backend/.env.example
+!app/frontend/.env.example
+# Additional local artifacts
+*.sqlite3
+.venv/
+.pytest_cache/
+.coverage

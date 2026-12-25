@@ -1,122 +1,115 @@
-# 🚀 AI Interview Simulator & Assessor (HR Bot)
+# AI Interview Simulator
 
-> **Autonomous Multimodal Technical & Behavioral Interview Evaluation Platform**  
-> *Built for the DITE Hackathon 2026-27 (Denning Institute of Technology and Entrepreneurship)*
+A multimodal mock interview application for students and job seekers, developed as a team project for the DITE Hackathon. It offers role-specific interview practice, spoken-answer transcription, structured feedback and PDF reports. It is a coaching prototype, not a validated hiring or psychological assessment system.
 
-[![Vercel Frontend](https://img.shields.io/badge/Frontend-Vercel%20Live-black?style=for-the-badge&logo=vercel)](https://frontend-ivory-rho-39.vercel.app)
-[![Render Backend](https://img.shields.io/badge/Backend-Render%20Live-46E3B7?style=for-the-badge&logo=render)](https://dite-hackathon-2026.onrender.com)
-[![MongoDB Atlas](https://img.shields.io/badge/Database-MongoDB%20Atlas-47A248?style=for-the-badge&logo=mongodb)](https://cloud.mongodb.com)
-[![Groq Fast Inference](https://img.shields.io/badge/AI%20Inference-Groq%20LPU-f55036?style=for-the-badge)](https://groq.com)
+## Problem
+Candidates often lack access to realistic, repeatable interview practice. The application brings interview questions, spoken responses, feedback and progress summaries into one workflow.
 
----
+## Features
+- Role-based question bank and optional job-description/resume-based question generation.
+- Browser microphone recording, speech transcription and speech-delivery metrics.
+- LLM-assisted answer evaluation with a deterministic local heuristic fallback.
+- Experimental webcam telemetry, optional and not a reliable measure of confidence, competence or employability.
+- Session history, score summaries and PDF report export.
 
-## 💡 The Problem
-Traditional interview screening is slow, subjective, and cost-prohibitive. Candidates lack structured, objective feedback on technical competence, speech delivery (pacing, filler words), and composure.
+![Interview workspace](app/frontend/docs/screenshots/phase4-screen2-interview.png)
 
-## ✨ The Solution
-**AI Interview Simulator** provides an end-to-end autonomous interview cockpit:
-1. **Interactive Interview Cockpit**: Real-time role selection (Software Engineer, Product Manager, Data Scientist, HR).
-2. **Multimodal Composure & Eye-Gaze Tracking**: Real-time reticle telemetry and composure scoring.
-3. **Ultra-Low Latency Speech Transcription**: Groq Cloud Whisper (`whisper-large-v3-turbo`) transcribes answers in <400ms.
-4. **Tiered Fault-Tolerant AI Evaluator**:
-   - **Primary**: Groq `qwen/qwen3.8-27b` (sub-second structured rubric evaluation)
-   - **Fallback**: OpenRouter `cohere/north-mini-code:free`
-   - **Last Resort**: Deterministic Local Rule Engine (guarantees zero downtime even offline)
-5. **Comprehensive Dossier & Analytics**:
-   - 5-Axis Competency Radar Chart (Relevance, Completeness, Structure, Speech Clarity, Composure)
-   - Model Answer comparisons and constructive improvement directives
-   - Publication-grade PDF Dossier generation via ReportLab
-   - Persistent cloud session storage via **MongoDB Atlas**
+![Sample analysis](app/frontend/docs/screenshots/phase4-screen3-analysis.png)
 
----
+Screenshots document the existing application; sample scores are illustrative, not measured evaluation performance.
 
-## 🏛️ System Architecture
+## Architecture
 
 ```mermaid
-graph TD
-    User([Candidate Web Browser]) <--> |React 19 + GSAP UI| Frontend[Vite Frontend on Vercel]
-    Frontend <--> |REST API / JSON| Backend[FastAPI Backend on Render]
-    
-    subgraph AI Pipeline
-        Backend --> |Primary STT <400ms| GroqWhisper[Groq Whisper large-v3-turbo]
-        Backend --> |Primary LLM <600ms| GroqLLM[Groq Qwen 27B]
-        Backend -.-> |Fallback LLM| OpenRouter[OpenRouter Cohere]
-        Backend -.-> |Offline Fallback| Heuristic[Local Heuristic Rule Scorer]
-    end
-    
-    subgraph Cloud Persistence
-        Backend <--> |PyMongo Direct Seedlist| Mongo[MongoDB Atlas Cloud]
-        Mongo --> Sessions[(sessions collection)]
-        Mongo --> Answers[(answers collection)]
-    end
-    
-    Backend --> |Dynamic Vector PDF| PDF[ReportLab Dossier Engine]
+flowchart LR
+  U[Browser] --> F[React / Vite / Zustand]
+  F -->|REST JSON and uploads| B[FastAPI]
+  B --> Q[Question bank]
+  B --> L[LLM adapter: Groq / OpenRouter / heuristic]
+  B --> S[Speech transcription]
+  B --> V[Optional vision analysis]
+  B --> D[(MongoDB or SQLite)]
+  B --> P[ReportLab PDF]
 ```
 
----
+The existing frontend uses React, TypeScript, Vite, Zustand, Tailwind CSS, GSAP and Chart.js. The Python backend uses FastAPI, SQLAlchemy, PyMongo and ReportLab. Groq and OpenRouter are configurable external providers. The default local database is SQLite. Some optional local speech and vision dependencies require separate installation and compatibility checks.
 
-## ⚡ Tech Stack
+## Project layout
 
-| Layer | Technologies |
-|---|---|
-| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4, Zustand, Chart.js, GSAP |
-| **Backend** | Python 3.11+, FastAPI, Uvicorn, Pydantic v2, ReportLab, PyMongo |
-| **AI Models** | Groq (`qwen/qwen3.8-27b`, `whisper-large-v3-turbo`), OpenRouter (`cohere/north-mini-code:free`) |
-| **Database** | MongoDB Atlas (Multi-host replica set, serverless pooling) with SQLite local dev fallback |
-| **Hosting** | Vercel (Frontend SPA) + Render (FastAPI Cloud Container) |
-
----
-
-## 🔑 Environment Variables
-
-### Backend (`app/backend/.env` / Render Dashboard)
-
-| Variable | Description | Example / Default |
-|---|---|---|
-| `DATABASE_URL` | MongoDB Atlas URI or SQLite path | `mongodb://...` |
-| `GROQ_API_KEY` | Groq Cloud API key for ultra-fast inference | `gsk_...` |
-| `GROQ_MODEL` | Primary LLM model identifier | `qwen/qwen3.8-27b` |
-| `OPENROUTER_API_KEY` | OpenRouter API key for fallback inference | `sk-or-v1-...` |
-| `OPENROUTER_MODEL` | Fallback LLM model identifier | `cohere/north-mini-code:free` |
-| `OPENROUTER_FALLBACK_MODEL` | Offline heuristic tag | `local_heuristic` |
-| `DEMO_MODE` | Seeds historical benchmark sessions | `true` |
-| `WEIGHT_CONFIDENCE` | Composure scoring weight (30%) | `0.30` |
-| `WEIGHT_CLARITY` | Speech clarity scoring weight (30%) | `0.30` |
-| `WEIGHT_CONTENT` | Technical rubric scoring weight (40%) | `0.40` |
-
-### Frontend (`app/frontend/.env` / Vercel Dashboard)
-
-| Variable | Description | Example |
-|---|---|---|
-| `VITE_API_URL` | Live Render backend endpoint | `https://dite-hackathon-2026.onrender.com` |
-
----
-
-## 🚀 Local Development Setup
-
-### 1. Clone & Setup Workspace
-```bash
-git clone https://github.com/Jawad-larik/dite-hackathon-2026.git
-cd dite-hackathon-2026
+```text
+app/
+  backend/
+    app/
+      api/endpoints/       # session and report endpoints
+      models/              # persistence and request/response schemas
+      services/            # scoring, speech, vision, LLM services
+      data/                # question bank and model asset
+    requirements.txt
+  frontend/
+    src/
+      api/                 # API client
+      components/          # reusable interface
+      pages/               # interview, history and report
+      store/               # session state machine
+    docs/                  # architecture and screenshots
+    package.json
+  run_backend.bat
+  run_frontend.bat
+render.yaml
+vercel.json
 ```
 
-### 2. Start Backend
-```bash
+Root Node helpers and agent/development assets remain for compatibility; the supported runtime entrypoints are app/backend and app/frontend.
+
+## Run locally (Windows PowerShell)
+
+Prerequisites: Python 3.11 (matches the Render manifest), Node.js 24 (Vite 8 requires Node 20.19+ or 22.12+), Git. Use a fresh local database and synthetic input.
+
+```powershell
+git clone https://github.com/Jawad-larik/AI-Interview-Simulator.git
+cd AI-Interview-Simulator
 cd app/backend
-pip install -r requirements.txt
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
-*Backend API docs will be live at `http://127.0.0.1:8000/docs`.*
 
-### 3. Start Frontend
-```bash
-cd ../frontend
-npm install
+In a separate PowerShell terminal, from the repository root:
+
+```powershell
+cd app/frontend
+npm ci
 npm run dev
 ```
-*Frontend cockpit will be live at `http://localhost:5173`.*
 
----
+Open http://localhost:5173 and http://127.0.0.1:8000/docs. Vite proxies /api to local port 8000 by default. Deployment can set VITE_API_URL to a backend origin without the /api suffix. Do not copy server credentials to Vite variables.
 
-## 🛡️ License
-Built for the DITE Hackathon 2026-27.
+### Configuration
+
+The backend loads app/backend/.env. Set DATABASE_URL to a SQLite or MongoDB URI; MONGODB_URI is a compatibility alias. GROQ_API_KEY and OPENROUTER_API_KEY are optional server-side credentials; corresponding model IDs are configurable via GROQ_MODEL and OPENROUTER_MODEL. The scoring weights are WEIGHT_CONTENT, WEIGHT_CLARITY and WEIGHT_CONFIDENCE. DEMO_MODE controls intended demo behavior (seeding enforcement is an outstanding fix). Never commit live .env files.
+
+Without configured AI providers, the text evaluator can use a deterministic heuristic. Local speech and vision require optional packages, model availability and hardware/environment checks. A missing provider must be presented as unavailable, not as a successful measurement (known implementation issue to be corrected).
+
+## Testing and quality
+
+```powershell
+# app/frontend
+npm ci
+npm run lint
+npm run build
+```
+
+Proposed CI adds the real transition-rule test and backend scoring/speech unit tests. Full backend API, MongoDB, UI and provider-fallback tests are planned. Do not interpret example screenshots, test files or workflow configuration as evidence of a passing CI run.
+
+## Privacy, limitations and deployment
+
+This repository is currently a prototype. Use only fictional or explicitly authorized resumes, transcripts and media. Uploaded resume/JD text can be retained by the backend and sent to the configured LLM provider; audio can be sent to Groq, and webcam frames are sent to the backend. The current session authorization, data retention, upload limits and simulated fallback behavior require hardening before collection of real candidate data or use in production. Browser speech recognition may also involve browser-provider processing.
+
+Historical demos must be labeled as samples. Scores are heuristic coaching feedback, not validated measures of personality, confidence, employability or suitability for a job. No latency, accuracy, uptime or fairness benchmark is claimed.
+
+## Team and licensing
+
+Developed as a DITE Hackathon team project. Muhammad Jawad Larik served as team lead. Contributor attribution and asset rights must be confirmed before choosing an open-source license. No open-source license is granted by this README.
+
+See [architecture notes](app/frontend/docs/system-architecture.md) and [API reference](app/frontend/docs/api-reference.md) for historical implementation detail; both should be reconciled with the current source before use as a contract.
