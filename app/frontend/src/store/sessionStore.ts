@@ -3,21 +3,8 @@ import { devtools, persist } from 'zustand/middleware';
 import type { Question, QuestionEvaluation, SessionReport, SessionStage, VisionTelemetry } from '../types';
 import { DEFAULT_HISTORICAL_SESSIONS } from '../fixtures/historicalSessions';
 
-/**
- * 9-STAGE FINITE STATE MACHINE (FSM) TRANSITION GRAPH
- * Explicit valid state transition matrix. Any transition not defined here is strictly rejected.
- */
-export const ALLOWED_TRANSITIONS: Record<SessionStage, SessionStage[]> = {
-  idle: ['hardware_check', 'question_asked', 'idle'],
-  hardware_check: ['question_asked', 'idle'],
-  question_asked: ['recording', 'idle'],
-  recording: ['transcribing', 'idle'],
-  transcribing: ['analyzing', 'recording', 'idle'], // 'recording' permitted for audio retry
-  analyzing: ['feedback', 'idle'],
-  feedback: ['next_question', 'report', 'idle'],
-  next_question: ['question_asked', 'report', 'idle'],
-  report: ['idle'],
-};
+import { ALLOWED_TRANSITIONS, canTransition } from './sessionTransitions';
+export { ALLOWED_TRANSITIONS } from './sessionTransitions';
 
 export interface HardwareStatus {
   cameraReady: boolean;
@@ -169,7 +156,7 @@ export const useSessionStore = create<SessionState>()(
           }
 
           const allowed = ALLOWED_TRANSITIONS[currentStage] || [];
-          if (!allowed.includes(targetStage)) {
+          if (!canTransition(currentStage, targetStage)) {
             const errorMsg = `[FSM Validation Error] Illegal state transition from "${currentStage}" to "${targetStage}". Allowed targets: [${allowed.join(', ')}]`;
             console.error(errorMsg);
             set({ errorMessage: errorMsg });
